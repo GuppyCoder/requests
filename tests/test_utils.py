@@ -292,15 +292,20 @@ class TestIsIPv4Address:
 
 
 class TestIsValidCIDR:
-    def test_valid(self):
-        assert is_valid_cidr("192.168.1.0/24")
+    @pytest.mark.parametrize(
+        "value", ("0.0.0.0/0", "192.168.1.0/1", "192.168.1.0/24", "192.168.1.0/32")
+    )
+    def test_valid(self, value):
+        assert is_valid_cidr(value)
 
     @pytest.mark.parametrize(
         "value",
         (
             "8.8.8.8",
             "192.168.1.0/a",
+            "192.168.1.0/33",
             "192.168.1.0/128",
+            "192.168.1.999/0",
             "192.168.1.0/-1",
             "192.168.1.999/24",
         ),
@@ -842,6 +847,12 @@ def test_should_bypass_proxies_no_proxy(url, expected, monkeypatch):
     no_proxy = "192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1"
     # Test 'no_proxy' argument
     assert should_bypass_proxies(url, no_proxy=no_proxy) == expected
+
+
+@pytest.mark.parametrize("url", ("http://192.0.2.1/", "http://203.0.113.9:8080/"))
+def test_should_bypass_proxies_with_zero_prefix(url):
+    with mock.patch("requests.utils.proxy_bypass", return_value=False):
+        assert should_bypass_proxies(url, no_proxy="0.0.0.0/0")
 
 
 @pytest.mark.parametrize(
